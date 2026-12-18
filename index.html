@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mascota Virtual</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Courier New', monospace; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 8px; overflow: hidden; background: linear-gradient(to bottom, #FFD600 0%, #FFD600 33%, #0038A8 33%, #0038A8 66%, #CE1126 66%, #CE1126 100%); }
+        .bandera-estrellas { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+        .estrella { position: absolute; color: white; font-size: 24px; transform: translate(-50%, -50%); text-shadow: 1px 1px 3px rgba(0,0,0,0.1); }
+        .estrella:nth-child(1){left:8%;top:60vh;} .estrella:nth-child(2){left:20%;top:35vh;} .estrella:nth-child(3){left:35%;top:15vh;} .estrella:nth-child(4){left:50%;top:5vh;} .estrella:nth-child(5){left:65%;top:15vh;} .estrella:nth-child(6){left:80%;top:35vh;} .estrella:nth-child(7){left:92%;top:60vh;}
+        .contenedor-mascota { background: #e0dfdc; padding: 14px; border-radius: 10px 10px 40px 10px; box-shadow: inset -4px -4px 8px rgba(255,255,255,0.7), 5px 10px 25px rgba(0,0,0,0.4); width: 100%; max-width: 320px; z-index: 10; border: 2px solid #ccc; position: relative; }
+        h1 { font-size: 13px; margin-bottom: 8px; font-style: italic; font-weight: bold; color: #1c2887; display: flex; justify-content: space-between; }
+        .marco-pantalla { background: #595959; padding: 12px; border-radius: 10px 10px 30px 10px; margin-bottom: 12px; }
+        .pantalla { background: #9bbc0f; border: 3px solid #333; border-radius: 4px; padding: 8px; box-shadow: inset 0 0 8px rgba(0,0,0,0.3); min-height: 245px; display: flex; flex-direction: column; justify-content: space-between; }
+        .vista-pantalla { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; }
+        .oculto { display: none !important; }
+        .barra-dinero { width: 100%; text-align: right; font-size: 10px; font-weight: bold; color: #0f380f; margin-bottom: 2px; }
+        .aviso-pantalla, .mensaje-lluvia { background: #306230; color: #9bbc0f; font-size: 9px; font-weight: bold; text-align: center; padding: 3px; border-radius: 3px; margin-bottom: 6px; width: 100%; }
+        #mensaje-cuerda, .mensaje-lluvia { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); width: 90%; z-index: 6; background: rgba(155,188,15,0.9); color: #0f380f; }
+        .emoji-container { width: 100%; display: flex; justify-content: center; margin-bottom: 6px; }
+        .emoji-container img { width: 75px; height: 95px; object-fit: cover; object-position: center top; border-radius: 5px; border: 2px solid #303e00; box-shadow: 0 2px 4px rgba(0,0,0,0.25); }
+        .estado { width: 100%; margin-bottom: 6px; }
+        .estado label { font-weight: bold; font-size: 10px; color: #303e00; display: flex; justify-content: space-between; margin-bottom: 2px; }
+        .estado label.peligro { color: #8b0000; }
+        .barra-fondo { width: 100%; background: #8bac0f; border: 1px solid #303e00; height: 9px; }
+        .barra-nivel { height: 100%; transition: width 0.3s; }
+        #bc { background: #ff9800; } #be { background: #2196f3; } #ba { background: #4caf50; }
+        .titulo-interno { width: 100%; font-size: 11px; font-weight: bold; color: #0f380f; border-bottom: 2px solid #306230; padding-bottom: 4px; margin-bottom: 6px; text-align: center; text-transform: uppercase; }
+        .lista-juegos { width: 100%; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .btn-juego, .btn-volver, .btn-tactil { background: #8bac0f; border: 2px solid #306230; color: #0f380f; padding: 7px; font-family: inherit; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 3px; width: 100%; text-align: left; }
+        .btn-volver, .btn-tactil { background: #306230; color: #9bbc0f; text-align: center; margin-top: 6px; }
+        .btn-tactil { padding: 8px; font-size: 12px; }
+        .btn-tactil:active, .btn-juego:active { filter: brightness(0.8); }
+        .cabecera-juego { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 9px; font-weight: bold; color: #0f380f; margin-bottom: 4px; }
+        .btn-salir-mini { background: #306230; color: #9bbc0f; border: none; padding: 2px 5px; font-family: inherit; font-size: 9px; font-weight: bold; border-radius: 2px; }
+        .escenario { position: relative; width: 100%; height: 150px; background: #8bac0f; border: 2px solid #306230; overflow: hidden; user-select: none; }
+        .suelo { position: absolute; bottom: 0; width: 100%; height: 10px; background: #306230; }
+        #h-cuerda, #jugador-disp, #h-lluvia { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none; }
+        #h-cuerda { height: 80px; }
+        #jugador-disp, #h-lluvia { bottom: 2px; width: 34px; height: 38px; display: flex; justify-content: center; }
+        #h-lluvia { width: 38px; height: 46px; }
+        #jugador-disp img, #h-lluvia img, .obj img, .rosq img { width: 100%; height: 100%; object-fit: contain; }
+        .anim-ouu { animation: sacOuu 0.4s ease; }
+        @keyframes sacOuu { 0%,100%{transform:translateX(-50%) rotate(0deg)} 25%{transform:translateX(-56%) rotate(-6deg)} 50%{transform:translateX(-44%) rotate(6deg)} 75%{transform:translateX(-53%) rotate(-3deg)} }
+        #obstaculo { position: absolute; bottom: 10px; width: 14px; height: 14px; border-radius: 50%; background: #0f380f; border: 2px dashed #9bbc0f; z-index: 3; }
+        .bala, .bala-e { position: absolute; background: #0f380f; transform: translate(-50%,-50%); z-index: 4; pointer-events: none; }
+        .bala { width: 4px; height: 7px; border-radius: 1px; }
+        .bala-e { width: 5px; height: 5px; background: #8b0000; border-radius: 50%; }
+        .obj, .rosq { position: absolute; transform: translate(-50%,-50%); z-index: 3; pointer-events: none; }
+        .obj { width: 30px; height: 36px; display: flex; flex-direction: column; align-items: center; }
+        .rosq { width: 22px; height: 22px; }
+        .etiq { background: #0f380f; color: #9bbc0f; font-size: 6px; font-weight: bold; padding: 0 2px; border-radius: 2px; text-transform: uppercase; }
+        .imp { position: absolute; color: #0f380f; font-size: 8px; font-weight: bold; transform: translate(-50%,-50%); z-index: 6; }
+        .botones { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; padding-top: 2px; }
+        .fila-btn { display: flex; justify-content: space-around; width: 100%; }
+        .g-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .g-btn button { width: 44px; height: 44px; border: none; border-radius: 50%; background: #b01030; color: white; cursor: pointer; box-shadow: 2px 3px 0 rgba(0,0,0,0.35); }
+        .g-btn button:active { transform: translateY(3px); box-shadow: none; }
+        .g-btn button.bloq { background: #7a4953; opacity: 0.7; }
+        .etiq-b { font-size: 10px; font-weight: bold; color: #333; }
+        .b-partida { display: flex; justify-content: space-between; gap: 4px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #c8c6c2; }
+        .btn-p { flex: 1; background: #595959; color: #f4f4f2; border: 1px solid #333; border-radius: 4px; padding: 5px 2px; font-family: inherit; font-size: 8px; font-weight: bold; cursor: pointer; text-align: center; }
+        .ct-lluvia { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="bandera-estrellas">
+        <span class="estrella">★</span><span class="estrella">★</span><span class="estrella">★</span><span class="estrella">★</span><span class="estrella">★</span><span class="estrella">★</span><span class="estrella">★</span>
+    </div>
+    <div class="contenedor-mascota">
+        <h1><span>Mascota BOY</span><span id="nom-p">HOMERO</span></h1>
+        <div class="marco-pantalla">
+            <div class="pantalla">
+                <div id="v-prin" class="vista-pantalla">
+                    <div class="barra-dinero">💰 $<span class="din">0</span></div>
+                    <div id="aviso" class="aviso-pantalla oculto"></div>
+                    <div class="emoji-container"><img id="img-prin" src="" alt="Mascota"></div>
+                    <div class="estado"><label id="lc"><span>Comida</span><span id="vc">100%</span></label><div class="barra-fondo"><div id="bc" class="barra-nivel"></div></div></div>
+                    <div class="estado"><label id="le"><span>Energía</span><span id="ve">100%</span></label><div class="barra-fondo"><div id="be" class="barra-nivel"></div></div></div>
+                    <div class="estado"><label id="la"><span>Alegría</span><span id="va">100%</span></label><div class="barra-fondo"><div id="ba" class="barra-nivel"></div></div></div>
+                </div>
+                <div id="v-juegos" class="vista-pantalla oculto">
+                    <div class="titulo-interno">Juegos</div>
+                    <div class="lista-juegos">
+                        <button id="j-cuerda" class="btn-juego">▶ 1. Cuerda</button>
+                        <button id="j-disp" class="btn-juego">▶ 2. Disparos</button>
+                        <button id="j-lluv" class="btn-juego">▶ 3. Rosquillas</button>
+                    </div>
+                    <button class="btn-volver b-volver">← Volver</button>
+                </div>
+                <div id="v-comida" class="vista-pantalla oculto">
+                    <div class="titulo-interno">Tienda — $<span class="din">0</span></div>
+                    <div class="lista-juegos">
+                        <button onclick="comp(10,20,'Rosquilla')" class="btn-juego">Rosquilla ($10)</button>
+                        <button onclick="comp(25,45,'Burger')" class="btn-juego">Hamburguesa ($25)</button>
+                        <button onclick="comp(50,100,'Krusty')" class="btn-juego">Krusty ($50)</button>
+                    </div>
+                    <div id="msg-c" class="pie-juego" style="min-height:12px;"></div>
+                    <button class="btn-volver b-volver">← Volver</button>
+                </div>
+                <div id="v-c" class="vista-pantalla oculto">
+                    <div class="cabecera-juego"><span>PTS: <span id="pt-c">0</span> | $<span class="din">0</span></span><button class="btn-salir-mini">SALIR</button></div>
+                    <div id="esc-c" class="escenario"><div id="mensaje-cuerda">¡TOCA PARA SALTAR!</div><img id="h-cuerda"><div id="obstaculo"></div><div class="suelo"></div></div>
+                    <button id="t-salto" class="btn-tactil" style="margin-top:4px;">⬆ SALTAR</button>
+                </div>
+                <div id="v-d" class="vista-pantalla oculto">
+                    <div class="cabecera-juego"><span>PTS:<span id="pt-d">0</span> ♥<span id="vd-d">5</span> $<span class="din">0</span></span><button class="btn-salir-mini">SALIR</button></div>
+                    <div id="esc-d" class="escenario"><div id="jugador-disp"><img id="img-jd"></div></div>
+                    <div class="pie-juego">¡Dispara a los enemigos!</div>
+                </div>
+                <div id="v-l" class="vista-pantalla oculto">
+                    <div class="cabecera-juego"><span>PTS: <span id="pt-l">0</span> | $<span class="din">0</span></span><button class="btn-salir-mini">SALIR</button></div>
+                    <div id="esc-l" class="escenario"><div class="mensaje-lluvia" id="msg-l">¡Atrapa rosquillas!</div><div id="h-lluvia"><img id="img-jl"></div></div>
+                    <div class="ct-lluvia"><button id="t-izq" class="btn-tactil">◄ IZQ</button><button id="t-der" class="btn-tactil">DER ►</button></div>
+                </div>
+            </div>
+        </div>
+        <div class="botones">
+            <div class="fila-btn"><div class="g-btn"><button id="b-com"></button><span class="etiq-b">COMER</span></div><div class="g-btn"><button id="b-dor"></button><span class="etiq-b">DORMIR</span></div></div>
+            <div class="fila-btn" style="justify-content:center"><div class="g-btn"><button id="b-jug"></button><span class="etiq-b">JUGAR</span></div></div>
+        </div>
+        <div class="b-partida">
+            <button id="b-sav" class="btn-p">GUARDAR</button><button id="b-load" class="btn-p">CARGAR</button><button id="b-new" class="btn-p" style="background:#8b0000">NUEVA</button><button id="b-char" class="btn-p">MARG/HOM</button>
+            <input type="file" id="f-load" accept=".json" class="oculto">
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const img = {
+            HM: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTD4Pr-2AbaK3N5MnwzH3uL76DHIXuYReSakCzLcCAJMg&s=10",
+            HN: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRFW6NqqB0AkRMYrmrd9s-FOVNR9lGtdCN7DKwS0DxQeQ&s=10",
+            HJ: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0CYQeabytx9U9lH6CcGtqESijRFKMtH2NQrOashwNYYBtwS_k8ydoN2I&s=10",
+            HO: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRKyoQ3UOGYgrU2JFHAOFh3cnDCVGQCZQjgHao3erRCOA&s=10",
+            HS: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS8FiQ7FeDxcBPUdnfyz0MPsHjEVlDLPF2Ak3DzHWn_fg&s=10",
+            HD: "https://i.pinimg.com/736x/9b/b5/73/9bb5732b1dfa1190cf3fc2f5364eb882.jpg",
+            MM: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJjVoNgBwpzRRJqrTHwhcMZ-uL48CgyLl5Fxk2J2xd6A&s=10",
+            MJ: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuyvPZ0XDHKUxm-yxrEgBGVFmZFz3ryDqgFru0urNi8g&s=10",
+            MS: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQdHdsPyEmeDm8U85IUXlbvoFFSJOk5qXjgIsMYvSbP3w&s=10",
+            MD: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4s2SJZHIKy_SznWGk9WdaiiM5X_tEQH_37h8snJ6NVA&s=10",
+            MN: "https://static.wikia.nocookie.net/doblaje/images/b/bb/Marge.png/revision/latest?cb=20131124215238&path-prefix=es",
+            B: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1OKzUXp9CgL_xrc8N91IyDuVe5wliZd4Ra2PEu4ir4Q&s=10",
+            L: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkiV-BspUeIFxGkxnyJ_-OgQmK4vK6KyR_oTwcv2lZMw&s=10",
+            MG: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTeymb0nNWak6m749q0-UFswU7NbXns_pwucXjK24uIWQ&s=10",
+            RQ: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSm_gB2lLbT1N9qQGVgV_vzPOnVawBKA7iynbdz5dU6Cw&s=10"
+        };
+        const defSt = () => ({ h: {c:100, e:100, a:100}, m: {c:100, e:100, a:100}, d: 0 });
+        let cP = 'h', cur = {}, st = defSt(), act = '', tmr = null, jTmr = null, gSt = {}, aCtx, w5 = false, dying = false;
+
+        const play = (t,f1,f2,d,v) => { try{let c=aCtx||(aCtx=new(window.AudioContext||window.webkitAudioContext)()), o=c.createOscillator(), g=c.createGain(); o.type=t; o.frequency.setValueAtTime(f1,c.currentTime); o.frequency.exponentialRampToValueAtTime(f2,c.currentTime+d); g.gain.setValueAtTime(v,c.currentTime); g.gain.exponentialRampToValueAtTime(0.01,c.currentTime+d); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime+d);}catch(e){} };
+        const sBtn=()=>play('sine',440,880,.08,.15), sJmp=()=>play('square',200,600,.15,.2), sSht=()=>play('sawtooth',900,150,.12,.2), sHrt=()=>play('sawtooth',420,180,.4,.25);
+
+        const setChar = p => {
+            cP = p;
+            cur = p==='m' ? {m:img.MM, n:img.MM, j:img.MJ, o:img.MJ, s:img.MS, d:img.MD} : {m:img.HM, n:img.HN, j:img.HJ, o:img.HO, s:img.HS, d:img.HD};
+            $('nom-p').textContent = p==='m' ? 'MARGE' : 'HOMERO';
+            $('img-prin').src=cur.m; $('img-jd').src=cur.s; $('img-jl').src=cur.d;
+            if(act==='c') $('h-cuerda').src=cur.n;
+        };
+        setChar('h');
+        $('img-prin').onclick = () => { sHrt(); $('img-prin').style.transform='scale(1.1) rotate(5deg)'; setTimeout(()=>$('img-prin').style.transform='',200); };
+
+        const clamp = v => Math.max(0, Math.min(100, v));
+        const upd = () => {
+            if(dying) return;
+            let s = st[cP];
+            s.c=clamp(s.c); s.e=clamp(s.e); s.a=clamp(s.a); st.d=Math.max(0,Math.floor(st.d));
+            if(s.c<=0 || s.e<=0 || s.a<=0) {
+                dying = true; stopG(); sHrt();
+                alert(`💀 ¡${cP==='h'?'Homero':'Marge'} murió porque una estadística llegó a 0%! El juego se reiniciará.`);
+                st = defSt(); setChar('h'); w5 = false; dying = false; show('v-prin');
+                return upd();
+            }
+            $('vc').textContent=Math.round(s.c)+'%'; $('ve').textContent=Math.round(s.e)+'%'; $('va').textContent=Math.round(s.a)+'%';
+            $('bc').style.width=s.c+'%'; $('be').style.width=s.e+'%'; $('ba').style.width=s.a+'%';
+            let crit = s.c<=5 || s.e<=5 || s.a<=5, low = s.c<=25 || s.e<=25 || s.a<=25;
+            $('lc').className=s.c<=25?'peligro':''; $('le').className=s.e<=25?'peligro':''; $('la').className=s.a<=25?'peligro':'';
+            document.querySelectorAll('.din').forEach(el=>el.textContent=st.d);
+            $('aviso').classList.toggle('oculto', !low); $('b-jug').classList.toggle('bloq', low);
+            if(crit) {
+                $('aviso').style.background='#8b0000'; $('aviso').style.color='#fff';
+                $('aviso').textContent='⚠️ ¡ALERTA! Estadística al 5% o menos';
+                if(!w5) { w5=true; sHrt(); }
+            } else {
+                w5=false; $('aviso').style.background='#306230'; $('aviso').style.color='#9bbc0f';
+                if(low) $('aviso').textContent='¡Stats bajos! No puedes jugar.';
+            }
+            if(low && act) { stopG(); show('v-prin'); }
+        };
+        setInterval(()=>{st[cP].c-=(Math.random()<.5?4:8); upd();},4000);
+        setInterval(()=>{st[cP].e-=(Math.random()<.5?4:8); upd();},8000);
+        setInterval(()=>{st[cP].a-=(Math.random()<.5?4:8); upd();},12000);
+
+        const show = id => { ['v-prin','v-juegos','v-comida','v-c','v-d','v-l'].forEach(v=>$(v).classList.add('oculto')); $(id).classList.remove('oculto'); };
+        const stopG = () => { act=''; clearInterval(tmr); clearTimeout(jTmr); document.querySelectorAll('.bala,.bala-e,.obj,.rosq,.imp').forEach(e=>e.remove()); };
+
+        window.comp = (p, r, n) => { if(st.d<p) return $('msg-c').textContent='¡No alcanza!'; let s=st[cP]; st.d-=p; s.c+=r; s.e-=6; s.a-=4; $('msg-c').textContent=`¡Compraste ${n}!`; upd(); };
+        $('b-com').onclick = () => { stopG(); $('msg-c').textContent=''; upd(); show('v-comida'); };
+        $('b-dor').onclick = () => { stopG(); let s=st[cP]; s.e+=25; s.c-=8; s.a-=6; upd(); show('v-prin'); };
+        $('b-jug').onclick = () => { let s=st[cP]; if(s.c<=25||s.e<=25||s.a<=25) return; if(act==='c') gC.jmp(); else if(act==='d') gD.sht($('esc-d').clientWidth/2,20); else if(!act) show('v-juegos'); };
+        document.querySelectorAll('.b-volver, .btn-salir-mini').forEach(b => b.onclick = () => { stopG(); show('v-prin'); });
+
+        $('b-char').onclick = () => { setChar(cP==='h'?'m':'h'); w5=false; upd(); };
+
+        let gC = { jmp:()=>{ if(gSt.j || act!=='c') return; sJmp(); gSt.j=true; $('h-cuerda').src=cur.j; $('h-cuerda').style.bottom='55px'; jTmr=setTimeout(()=>{if(act==='c'){$('h-cuerda').style.bottom='10px'; $('h-cuerda').src=cur.n; gSt.j=false;}}, 420); } };
+        $('j-cuerda').onclick = () => { 
+            stopG(); act='c'; st[cP].e-=8; gSt={p:0,x:100,v:2.2,j:false,s:false}; upd(); if(!act) return;
+            $('pt-c').textContent=0; $('mensaje-cuerda').textContent='¡SALTA!'; $('obstaculo').style.left='100%'; $('h-cuerda').src=cur.n; $('h-cuerda').style.bottom='10px'; show('v-c');
+            tmr = setInterval(()=>{
+                gSt.x-=gSt.v; $('obstaculo').style.left=gSt.x+'%';
+                if(gSt.x>40&&gSt.x<58&&!gSt.j) { $('h-cuerda').src=cur.o; $('h-cuerda').classList.remove('anim-ouu'); void $('h-cuerda').offsetWidth; $('h-cuerda').classList.add('anim-ouu'); $('mensaje-cuerda').textContent='¡Ouu!'; gSt.x=105; gSt.s=false; st[cP].e-=5; upd(); setTimeout(()=>act==='c'&&!gSt.j&&($('h-cuerda').src=cur.n),400); return; }
+                if(gSt.x<38&&!gSt.s) { gSt.s=true; gSt.p++; st.d+=5; st[cP].a+=5; $('pt-c').textContent=gSt.p; $('mensaje-cuerda').textContent='+$5'; upd(); }
+                if(gSt.x<-10) { gSt.x=100; gSt.s=false; gSt.v=Math.min(6.5, 2.2+(gSt.p*0.25)); }
+            }, 20);
+        };
+        $('t-salto').onclick = gC.jmp;
+
+        let gD = {
+            sht: (tx,ty) => { if(act!=='d') return; sSht(); let b=document.createElement('div'); b.className='bala'; $('esc-d').appendChild(b); let sx=$('esc-d').clientWidth/2, sy=$('esc-d').clientHeight-10; b.style.left=sx+'px'; b.style.top=sy+'px'; gSt.b.push({e:b,x:sx,y:sy,vx:(tx-sx)*.15,vy:(ty-sy)*.15}); }
+        };
+        $('j-disp').onclick = () => {
+            stopG(); act='d'; st[cP].e-=8; gSt={p:0,v:5,o:[],b:[],eb:[],c:0}; upd(); if(!act) return;
+            $('pt-d').textContent=0; $('vd-d').textContent=5; show('v-d');
+            tmr = setInterval(()=>{
+                let w=$('esc-d').clientWidth, h=$('esc-d').clientHeight;
+                gSt.c++; if(gSt.c%60===0&&gSt.o.length<3){
+                    let t = cP==='h' ? [{n:"Bart",u:img.B,p:15,v:.85,s:0},{n:"Lisa",u:img.L,p:15,v:.75,s:0},{n:"Marge",u:img.MN,p:20,v:.6,s:0},{n:"Maggie",u:img.MG,p:25,v:1,s:0}] 
+                                     : [{n:"Bart",u:img.B,p:15,v:.85,s:0},{n:"Lisa",u:img.L,p:15,v:.75,s:0},{n:"Homero",u:img.HS,p:30,v:.65,s:1},{n:"Maggie",u:img.MG,p:25,v:1,s:0}];
+                    let r=t[Math.floor(Math.random()*t.length)], el=document.createElement('div'); el.className='obj'; el.innerHTML=`<img src="${r.u}"><span class="etiq">${r.n}</span>`; $('esc-d').appendChild(el);
+                    let izq=Math.random()<.5, x=izq?-20:w+20, y=15+Math.random()*60; el.style.left=x+'px'; el.style.top=y+'px'; gSt.o.push({e:el,x,y,vx:(izq?1:-1)*r.v*(1+(gSt.p*.015)),p:r.p,s:r.s,ct:25});
+                }
+                for(let i=gSt.b.length-1; i>=0; i--){
+                    let b=gSt.b[i], hit=0; b.x+=b.vx; b.y+=b.vy; b.e.style.left=b.x+'px'; b.e.style.top=b.y+'px';
+                    for(let k=gSt.eb.length-1; k>=0; k--){ if(Math.hypot(b.x-gSt.eb[k].x, b.y-gSt.eb[k].y)<12) { b.e.remove(); gSt.b.splice(i,1); gSt.eb[k].e.remove(); gSt.eb.splice(k,1); hit=1; break; } } if(hit) continue;
+                    for(let j=gSt.o.length-1; j>=0; j--){ if(Math.hypot(b.x-gSt.o[j].x, b.y-gSt.o[j].y)<20) {
+                        gSt.p+=gSt.o[j].p; st.d+=Math.floor(gSt.o[j].p/3); st[cP].a+=2; $('pt-d').textContent=gSt.p; upd();
+                        let im=document.createElement('div'); im.className='imp'; im.textContent='+'+gSt.o[j].p; im.style.left=gSt.o[j].x+'px'; im.style.top=gSt.o[j].y+'px'; $('esc-d').appendChild(im); setTimeout(()=>im.remove(),400);
+                        gSt.o[j].e.remove(); gSt.o.splice(j,1); hit=1; break;
+                    } }
+                    if(hit||b.y<0||b.x<0||b.x>w) { b.e.remove(); if(gSt.b[i]) gSt.b.splice(i,1); }
+                }
+                for(let k=gSt.eb.length-1; k>=0; k--){
+                    let be=gSt.eb[k]; be.x+=be.vx; be.y+=be.vy; be.e.style.left=be.x+'px'; be.e.style.top=be.y+'px';
+                    if(be.y>h-10) { be.e.remove(); gSt.eb.splice(k,1); gSt.v--; $('vd-d').textContent=gSt.v; if(gSt.v<=0){alert('Game Over'); stopG(); show('v-prin'); return;} continue; }
+                    if(be.x<0||be.x>w||be.y<0) { be.e.remove(); gSt.eb.splice(k,1); }
+                }
+                for(let i=gSt.o.length-1; i>=0; i--){
+                    let o=gSt.o[i]; o.x+=o.vx; o.e.style.left=o.x+'px';
+                    if(cP==='m' && o.s) { o.ct++; if(o.ct%38===0 && o.x>5 && o.x<w-5) { sSht(); let be=document.createElement('div'); be.className='bala-e'; $('esc-d').appendChild(be); let an=Math.atan2(h-o.y, w/2-o.x); gSt.eb.push({e:be,x:o.x,y:o.y,vx:Math.cos(an)*2.2,vy:Math.sin(an)*2.2}); } }
+                    if(o.x<-30||o.x>w+30) { o.e.remove(); gSt.o.splice(i,1); gSt.v--; $('vd-d').textContent=gSt.v; if(gSt.v<=0){alert('Game Over'); stopG(); show('v-prin'); return;} }
+                }
+            }, 20);
+        };
+        $('esc-d').addEventListener('touchstart', e => { if(act==='d'&&e.touches.length){let r=$('esc-d').getBoundingClientRect(); gD.sht(e.touches[0].clientX-r.left, e.touches[0].clientY-r.top);} },{passive:1});
+        $('esc-d').onmousedown = e => { if(act==='d'){let r=$('esc-d').getBoundingClientRect(); gD.sht(e.clientX-r.left, e.clientY-r.top);} };
+
+        $('j-lluv').onclick = () => {
+            stopG(); act='l'; st[cP].e-=8; gSt={p:0,x:120,r:[],l:0,rgt:0,c:0}; upd(); if(!act) return;
+            $('pt-l').textContent=0; $('h-lluvia').style.left=gSt.x+'px'; $('msg-l').textContent='¡Atrapa rosquillas!'; show('v-l');
+            tmr = setInterval(()=>{
+                let w=$('esc-l').clientWidth, h=$('esc-l').clientHeight;
+                if(gSt.l) gSt.x=Math.max(20, gSt.x-5.5); if(gSt.rgt) gSt.x=Math.min(w-20, gSt.x+5.5); $('h-lluvia').style.left=gSt.x+'px';
+                gSt.c++; if(gSt.c%50===0&&gSt.r.length<4){ let el=document.createElement('div'); el.className='rosq'; el.innerHTML=`<img src="${img.RQ}">`; $('esc-l').appendChild(el); let rx=15+Math.random()*(w-30); el.style.left=rx+'px'; el.style.top='-20px'; gSt.r.push({e:el,x:rx,y:-20,vy:1.4+Math.random()*1.5}); }
+                for(let i=gSt.r.length-1; i>=0; i--){
+                    let r=gSt.r[i]; r.y+=r.vy; r.e.style.top=r.y+'px';
+                    if(Math.abs(r.x-gSt.x)<24&&Math.abs(r.y-(h-30))<24) { gSt.p+=10; st.d+=3; st[cP].a+=3; st[cP].c+=2; $('pt-l').textContent=gSt.p; $('msg-l').textContent='+10 pts'; upd(); sJmp(); r.e.remove(); gSt.r.splice(i,1); continue; }
+                    if(r.y>h+20) { r.e.remove(); gSt.r.splice(i,1); }
+                }
+            }, 20);
+        };
+        const stK=(k,v)=>act==='l'&&(k==='ArrowLeft'?gSt.l=v:k==='ArrowRight'?gSt.rgt=v:0);
+        window.onkeydown=e=>{if(e.code==='Space')gC.jmp();stK(e.code,1);}; window.onkeyup=e=>stK(e.code,0);
+        ['touchstart','mousedown'].forEach(E=>{$('t-izq').addEventListener(E,()=>act==='l'&&(gSt.l=1)); $('t-der').addEventListener(E,()=>act==='l'&&(gSt.rgt=1));});
+        ['touchend','mouseup'].forEach(E=>{$('t-izq').addEventListener(E,()=>act==='l'&&(gSt.l=0)); $('t-der').addEventListener(E,()=>act==='l'&&(gSt.rgt=0));});
+
+        $('b-sav').onclick = () => { let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({st,cP})], {type:'application/json'})); a.download='save.json'; a.click(); };
+        $('b-load').onclick = () => $('f-load').click();
+        $('f-load').onchange = e => { let f=e.target.files[0], r=new FileReader(); r.onload=ev=>{try{let d=JSON.parse(ev.target.result); if(d.st){st=d.st; setChar(d.cP||'h');}else{st[cP]={c:d.c??100,e:d.e??100,a:d.a??100}; st.d=d.d??0;} w5=false; upd(); alert('Cargado');}catch(er){}}; if(f) r.readAsText(f); e.target.value=''; };
+        $('b-new').onclick = () => confirm('¿Nueva?') && (stopG(), st=defSt(), setChar('h'), w5=false, upd(), show('v-prin'));
+        document.querySelectorAll('button').forEach(b => b.addEventListener('click', sBtn));
+        upd();
+    </script>
+</body>
+</html>
